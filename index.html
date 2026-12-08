@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F4F2EC" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14171A" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="今日盈亏">
+<title>今日盈亏</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main>
+  <div class="top">
+    <span class="asof" id="asof">行情 --</span>
+    <button class="link" id="edit-btn">持仓</button>
+  </div>
+
+  <section class="card hero">
+    <div class="pnl zero" id="pnl">--</div>
+    <div class="pct zero" id="pct">--</div>
+    <div class="mv" id="mv">市值 --</div>
+  </section>
+
+  <section class="card movers" id="movers" hidden>
+    <h2 id="movers-title">今日异动</h2>
+    <ul id="movers-list"></ul>
+  </section>
+  <div class="spacer" id="spacer"></div>
+
+  <div class="foot" id="foot"></div>
+  <button class="refresh" id="refresh">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+         stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+    <span id="refresh-label">刷新</span>
+  </button>
+</main>
+
+<!-- 持仓编辑:持仓只存在本机,不上传 -->
+<section class="editor" id="editor" hidden>
+  <div class="editor-head">
+    <button class="link" id="ed-cancel">取消</button>
+    <h2>编辑持仓</h2>
+    <button class="link strong" id="ed-save">保存</button>
+  </div>
+  <p class="hint">每行一只:<b>代码 股数 名称</b>,名称可以不写。A 股 6 位,港股 5 位(保留前面的 0)。</p>
+  <textarea id="ed-text" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"
+            placeholder="600000 1000 示例沪市&#10;000001 1000 示例深市&#10;00005 1000"></textarea>
+  <div class="ed-msg" id="ed-msg"></div>
+  <button class="refresh" id="ed-copy">复制全部(备份到备忘录)</button>
+  <p class="hint">持仓只存在这台手机的这个 App 里,不会上传。删掉主屏幕图标会把持仓一起删掉,改完记得复制一份到备忘录。</p>
+</section>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
