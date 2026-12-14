@@ -60,13 +60,21 @@ function inferMarket(code) {
   return null;
 }
 
-/** 解析编辑框文本。每行「代码 股数 名称」;代码可带 sh/sz/hk 前缀(如 sz159915 或 hk 00005)。# 开头是注释。 */
+/** 解析编辑框文本。每行「代码 股数 名称」;代码可带 sh/sz/hk 前缀(如 sz159915 或 hk 00005)。# 开头是注释。
+ *  「现金 金额 备注」是人民币现金,可写多行(比如每个账户一行),合计只加进市值,不影响今日盈亏和涨跌幅。 */
 function parseHoldings(text) {
-  const list = [], errors = [], seen = new Set();
+  const list = [], cash = [], errors = [], seen = new Set();
   text.split(/\r?\n/).forEach((raw, i) => {
     const line = raw.replace(/\u3000/g, " ").trim();
     if (!line || line.startsWith("#")) return;
     const bad = msg => errors.push(`第 ${i + 1} 行「${line}」:${msg}`);
+    const c = line.match(/^(?:现金|cash)\s*[:：]?\s*(\S*)\s*(.*)$/i);
+    if (c) {
+      const amount = Number(c[1].replace(/,/g, ""));
+      if (!c[1] || !Number.isFinite(amount)) return bad("现金金额要写数字,如:现金 12345.67");
+      cash.push({ amount, name: c[2] });
+      return;
+    }
     let t = line.split(/\s+/);
     if (/^(sh|sz|hk)$/i.test(t[0]) && t.length > 1) t = [t[0] + t[1], ...t.slice(2)];
     const m = (t[0] || "").match(/^(sh|sz|hk)?(\d{5,6})$/i);
@@ -80,13 +88,19 @@ function parseHoldings(text) {
     seen.add(market + code);
     list.push({ code, market, shares, name: t.slice(2).join(" ") });
   });
-  return { list, errors };
+  return { list, cash, errors };
 }
 
-/** 持仓 → 编辑框文本;能推断出的市场就不写前缀。 */
-function formatHoldings(list) {
+/** 现金合计(人民币)。 */
+function cashTotal() {
+  return (store("cash") || []).reduce((s, c) => s + c.amount, 0);
+}
+
+/** 持仓 + 现金 → 编辑框文本;能推断出的市场就不写前缀。现金行放最后。 */
+function formatHoldings(list, cash) {
   return (list || []).map(h =>
     [(inferMarket(h.code) === h.market ? "" : h.market) + h.code, h.shares, h.name].filter(x => x !== "").join(" ")
+  ).concat((cash || []).map(c => ["现金", c.amount, c.name].filter(x => x !== "").join(" "))
   ).join("\n");
 }
 
@@ -147,7 +161,8 @@ async function computeToday() {
     fx_hkd: fx, fx_stale: fxStale,
     today_pnl: pnl,
     today_pct: prevVal ? pnl / prevVal : null,
-    total_value: val,
+    total_value: val,               // 只算股票
+    cash: cashTotal(),              // 现金只加进显示的市值,不进今日盈亏 / 涨跌幅
     mover_threshold: th,
     movers: rows.filter(r => Math.abs(r.change_pct) >= th)
                 .sort((a, b) => Math.abs(b.change_pct) - Math.abs(a.change_pct)),
@@ -186,7 +201,9 @@ function render(d) {
                           + (d.fx_stale ? " · 汇率为缓存值" : "");
   set($("pnl"), money(d.today_pnl), "pnl");
   set($("pct"), d.today_pct == null ? ["--", "zero"] : pct(d.today_pct), "pct");
-  $("mv").textContent = "市值 " + int.format(Math.round(d.total_value));
+  const cash = d.cash || 0;
+  $("mv").textContent = "市值 " + int.format(Math.round(d.total_value + cash))
+                        + (cash ? " · 含现金 " + int.format(Math.round(cash)) : "");
 
   const has = d.movers && d.movers.length;
   $("movers").hidden = !has;
@@ -240,7 +257,7 @@ async function load() {
 /* ---------------- 编辑持仓 ---------------- */
 
 function openEditor() {
-  $("ed-text").value = formatHoldings(store("holdings"));
+  $("ed-text").value = formatHoldings(store("holdings"), store("cash"));
   $("ed-msg").textContent = "";
   $("editor").hidden = false;
 }
@@ -249,9 +266,10 @@ function closeEditor() { $("editor").hidden = true; }
 $("edit-btn").addEventListener("click", openEditor);
 $("ed-cancel").addEventListener("click", () => { closeEditor(); load(); });
 $("ed-save").addEventListener("click", () => {
-  const { list, errors } = parseHoldings($("ed-text").value);
+  const { list, cash, errors } = parseHoldings($("ed-text").value);
   if (errors.length) { $("ed-msg").className = "ed-msg"; $("ed-msg").textContent = errors.join("\n"); return; }
   store("holdings", list);
+  store("cash", cash);
   store("last", null);              // 旧持仓算出来的数不能再显示
   location.reload();
 });
