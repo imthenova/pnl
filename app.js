@@ -273,6 +273,28 @@ $("ed-save").addEventListener("click", () => {
   store("last", null);              // 旧持仓算出来的数不能再显示
   location.reload();
 });
+// 用剪贴板内容整个替换编辑框(从备忘录复制好的持仓),不自动保存:看一眼再点保存
+$("ed-paste").addEventListener("click", async () => {
+  const msg = $("ed-msg");
+  let text;
+  try {
+    text = await navigator.clipboard.readText();   // iOS 会弹出「粘贴」确认,点一下即可
+  } catch (e) {
+    msg.className = "ed-msg";
+    msg.textContent = "读不到剪贴板,请在编辑框里长按粘贴。";
+    return;
+  }
+  if (!text || !text.trim()) {
+    msg.className = "ed-msg";
+    msg.textContent = "剪贴板是空的,编辑框没有改。";
+    return;
+  }
+  $("ed-text").value = text.trim();
+  const { list, cash, errors } = parseHoldings(text);
+  msg.className = errors.length ? "ed-msg" : "ed-msg ok";
+  msg.textContent = errors.length ? errors.join("\n")
+    : `已用剪贴板覆盖:${list.length} 只股票` + (cash.length ? `、${cash.length} 行现金` : "") + "。确认无误点右上角保存。";
+});
 $("ed-copy").addEventListener("click", async () => {
   const ta = $("ed-text");
   try {

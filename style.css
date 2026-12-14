@@ -98,3 +98,5 @@ main {
 .ed-msg { font-size: 13px; color: var(--up); white-space: pre-wrap; min-height: 0; }
 .ed-msg:empty { display: none; }
 .ed-msg.ok { color: var(--text); }
+.ed-btns { display: flex; gap: 10px; }
+.ed-btns .refresh { flex: 1 1 0; width: auto; }
